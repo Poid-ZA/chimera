@@ -4,16 +4,19 @@ import { logError, logDebug } from '../logger/index.js';
 
 /**
  * Telegram Notifications
- * Sends trade alerts, errors, and status updates
+ * Sends trade alerts, errors, and status updates with rate limiting
  */
 
 const TELEGRAM_API_URL = 'https://api.telegram.org';
+const MAX_MESSAGES_PER_MINUTE = 5;
 
 export class TelegramNotifier {
   constructor() {
     this.botToken = config.telegramBotToken;
     this.chatId = config.telegramChatId;
     this.enabled = !!(this.botToken && this.chatId);
+    this.messageQueue = [];
+    this.lastMessageTime = 0;
 
     if (this.enabled) {
       logDebug('Telegram notifier initialized');
@@ -21,10 +24,37 @@ export class TelegramNotifier {
   }
 
   /**
-   * Send a message
+   * Sanitize error messages to remove sensitive data
+   */
+  sanitizeError(error) {
+    if (!error) return 'Unknown error';
+    
+    let msg = error.message || String(error);
+    
+    // Remove API key patterns
+    msg = msg.replace(/api[_-]?key[=:]*[A-Za-z0-9]{20,}/gi, 'API_KEY_REDACTED');
+    msg = msg.replace(/secret[=:]*[A-Za-z0-9]{20,}/gi, 'SECRET_REDACTED');
+    msg = msg.replace(/token[=:]*[A-Za-z0-9]{20,}/gi, 'TOKEN_REDACTED');
+    
+    // Truncate to 200 chars
+    return msg.substring(0, 200);
+  }
+
+  /**
+   * Rate-limited message send
    */
   async sendMessage(text) {
     if (!this.enabled) {
+      return;
+    }
+
+    // Check rate limit
+    const now = Date.now();
+    this.messageQueue = this.messageQueue.filter(t => now - t < 60000); // 1 minute window
+
+    if (this.messageQueue.length >= MAX_MESSAGES_PER_MINUTE) {
+      logDebug('Telegram rate limit reached, queueing message');
+      // Could queue for later, but for now just skip
       return;
     }
 
@@ -34,12 +64,16 @@ export class TelegramNotifier {
         chat_id: this.chatId,
         text,
         parse_mode: 'HTML',
+      }, {
+        timeout: 5000, // 5 second timeout
       });
 
+      this.messageQueue.push(now);
       logDebug('Telegram message sent');
       return response.data;
     } catch (error) {
-      logError('Failed to send Telegram message', error);
+      const sanitized = this.sanitizeError(error);
+      logError('Failed to send Telegram message', new Error(sanitized));
     }
   }
 

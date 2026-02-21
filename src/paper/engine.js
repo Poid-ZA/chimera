@@ -62,6 +62,38 @@ class PaperEngine {
   }
 
   /**
+   * Validate order inputs
+   */
+  validateOrderInputs(symbol, side, quantity, price) {
+    if (!symbol || typeof symbol !== 'string' || symbol.length === 0) {
+      throw new Error('Invalid symbol: must be non-empty string');
+    }
+
+    if (!['BUY', 'SELL'].includes(side)) {
+      throw new Error('Invalid side: must be BUY or SELL');
+    }
+
+    if (!Number.isFinite(quantity) || quantity <= 0) {
+      throw new Error(`Invalid quantity: must be positive number (got ${quantity})`);
+    }
+
+    if (!Number.isFinite(price) || price <= 0) {
+      throw new Error(`Invalid price: must be positive number (got ${price})`);
+    }
+
+    // Sanity checks
+    if (quantity > 1e6) {
+      throw new Error(`Unrealistic quantity: ${quantity} (too large)`);
+    }
+
+    if (price > 1e10) {
+      throw new Error(`Unrealistic price: ${price} (too large)`);
+    }
+
+    return true;
+  }
+
+  /**
    * Place a market order (simulated)
    * @param {string} symbol - e.g. 'BTCUSDT'
    * @param {'BUY'|'SELL'} side
@@ -73,6 +105,8 @@ class PaperEngine {
     const orderId = `PAPER_${this.nextOrderId++}`;
 
     try {
+      // Validate inputs
+      this.validateOrderInputs(symbol, side, quantity, price);
       const executionPrice = this.applySlippage(price, side);
       const notional = quantity * executionPrice;
       const fee = this.calculateFee(notional, side);

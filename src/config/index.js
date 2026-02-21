@@ -72,6 +72,8 @@ const schema = Joi.object({
   candleFetchIntervalSec: Joi.number().min(1).default(5),
   maxRetries: Joi.number().min(0).default(3),
   retryBackoffMs: Joi.number().min(100).default(1000),
+  requestTimeoutMs: Joi.number().min(1000).default(10000),
+  apiKeyValidationTimeoutMs: Joi.number().min(1000).default(5000),
 
   // Indicators
   indicatorRsiPeriod: Joi.number().min(2).default(14),
@@ -127,6 +129,8 @@ const rawConfig = {
   candleFetchIntervalSec: parseInt(process.env.CANDLE_FETCH_INTERVAL_SEC, 10),
   maxRetries: parseInt(process.env.MAX_RETRIES, 10),
   retryBackoffMs: parseInt(process.env.RETRY_BACKOFF_MS, 10),
+  requestTimeoutMs: parseInt(process.env.REQUEST_TIMEOUT_MS, 10) || 10000,
+  apiKeyValidationTimeoutMs: parseInt(process.env.API_KEY_VALIDATION_TIMEOUT_MS, 10) || 5000,
   indicatorRsiPeriod: parseInt(process.env.INDICATOR_RSI_PERIOD, 10),
   indicatorEmaFastPeriod: parseInt(process.env.INDICATOR_EMA_FAST_PERIOD, 10),
   indicatorEmaTrendPeriod: parseInt(process.env.INDICATOR_EMA_TREND_PERIOD, 10),

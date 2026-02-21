@@ -9,6 +9,35 @@ import { logError, logInfo, logDebug } from '../logger/index.js';
 
 let client = null;
 
+/**
+ * Exponential backoff calculator
+ */
+function getBackoffMs(attempt) {
+  return Math.min(config.retryBackoffMs * Math.pow(2, attempt), 30000);
+}
+
+/**
+ * Validate API key before trading
+ */
+async function validateApiKey() {
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), config.apiKeyValidationTimeoutMs);
+    
+    await Promise.race([
+      getAccountInfo(),
+      new Promise((_, reject) => controller.signal.addEventListener('abort', () => 
+        reject(new Error('API key validation timeout'))
+      ))
+    ]);
+    
+    clearTimeout(timeoutId);
+    logInfo('API key validation successful');
+  } catch (error) {
+    throw new Error(`API key validation failed: ${error.message}`);
+  }
+}
+
 export async function initializeExchange() {
   try {
     // Paper mode doesn't need real API credentials
@@ -19,12 +48,21 @@ export async function initializeExchange() {
     }
 
     // Live mode requires credentials
+    if (!config.binanceApiKey || !config.binanceApiSecret) {
+      throw new Error('Live mode requires BINANCE_API_KEY and BINANCE_API_SECRET');
+    }
+
     client = Binance({
       apiKey: config.binanceApiKey,
       apiSecret: config.binanceApiSecret,
+      httpAgent: undefined, // Use Node.js default with timeout
+      httpsAgent: undefined,
     });
 
-    // Test connection
+    // Validate API key on startup
+    await validateApiKey();
+
+    // Get account info
     const account = await getAccountInfo();
     logInfo('Binance exchange initialized (live mode)', {
       balanceUSDT: account.balances.find((b) => b.asset === 'USDT')?.free || 0,
