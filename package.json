@@ -1,0 +1,45 @@
+{
+  "name": "binance-spot-trading-bot",
+  "version": "1.0.0",
+  "description": "Production-grade Binance spot trading bot with DCA + aggressive scalping strategies",
+  "main": "src/index.js",
+  "type": "module",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "NODE_ENV=development node src/index.js",
+    "test": "node --test src/**/*.test.js",
+    "test:unit": "node --test src/indicators/*.test.js src/risk/*.test.js",
+    "test:paper": "TRADING_MODE=paper NODE_ENV=test node src/index.js",
+    "backtest": "node src/backtest.js",
+    "lint": "eslint src/",
+    "format": "prettier --write src/",
+    "help": "node src/cli-help.js"
+  },
+  "dependencies": {
+    "binance-api-node": "^0.11.45",
+    "dotenv": "^16.3.1",
+    "better-sqlite3": "^9.2.0",
+    "axios": "^1.6.2",
+    "joi": "^17.11.0",
+    "winston": "^3.11.0"
+  },
+  "devDependencies": {
+    "eslint": "^8.54.0",
+    "prettier": "^3.1.0",
+    "node-test": "^1.0.0"
+  },
+  "keywords": [
+    "binance",
+    "trading",
+    "dca",
+    "scalping",
+    "bot",
+    "spot",
+    "crypto"
+  ],
+  "author": "",
+  "license": "MIT"
+}
